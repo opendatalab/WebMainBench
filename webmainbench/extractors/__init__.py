@@ -13,6 +13,7 @@ from .trafilatura_extractor import TrafilaturaExtractor
 from .resiliparse_extractor import ResiliparseExtractor
 from .magic_html_extractor import MagicHtmlExtractor
 from .dripper_extractor import DripperExtractor
+from .diting_extractor import DitingExtractor
 
 
 __all__ = [
@@ -25,5 +26,6 @@ __all__ = [
     "TrafilaturaExtractor",
     "ResiliparseExtractor",
     "MagicHtmlExtractor",
-    "DripperExtractor"
+    "DripperExtractor",
+    "DitingExtractor",
 ]
