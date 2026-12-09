@@ -86,6 +86,45 @@ print(result)</code></pre>
             # If extractor is not registered, skip the test
             self.skipTest(f"Resiliparse extractor not registered: {e}")
 
+    def test_htmlsift_md_extractor(self):
+        # Test htmlsift extractor (mini, markdown output)
+        extractor = ExtractorFactory.create("htmlsift-md")
+        html_content = """
+        <html>
+            <body>
+                <nav><a href="/">Home</a></nav>
+                <main>
+                    <h1 cc-select="true">Python Programming Tutorial</h1>
+                    <p cc-select="true">This is a basic Python tutorial demonstrating how to define functions.</p>
+                </main>
+            </body>
+        </html>
+        """
+        result = extractor.extract(html_content, url="https://example.com/tutorial")
+        self.assertIsInstance(result, ExtractionResult)
+        self.assertTrue(result.success)
+        self.assertIn("Python Programming Tutorial", result.content)
+
+    def test_htmlsift_html_extractor(self):
+        # Test htmlsift extractor (mini, html output)
+        extractor = ExtractorFactory.create("htmlsift-html")
+        html_content = """
+        <html>
+            <body>
+                <nav><a href="/">Home</a></nav>
+                <main>
+                    <h1 cc-select="true">Python Programming Tutorial</h1>
+                    <p cc-select="true">This is a basic Python tutorial demonstrating how to define functions.</p>
+                </main>
+            </body>
+        </html>
+        """
+        result = extractor.extract(html_content, url="https://example.com/tutorial")
+        self.assertIsInstance(result, ExtractionResult)
+        self.assertTrue(result.success)
+        self.assertIn("Python Programming Tutorial", result.main_html)
+        self.assertIn("Python Programming Tutorial", result.content)
+
 
 if __name__ == '__main__':
     unittest.main()
