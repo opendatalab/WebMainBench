@@ -14,6 +14,7 @@ from .resiliparse_extractor import ResiliparseExtractor
 from .magic_html_extractor import MagicHtmlExtractor
 from .dripper_extractor import DripperExtractor
 from .diting_extractor import DitingExtractor
+from .htmlsift_extractor import HtmlSiftMarkdownExtractor, HtmlSiftHtmlExtractor
 
 
 __all__ = [
@@ -28,4 +29,6 @@ __all__ = [
     "MagicHtmlExtractor",
     "DripperExtractor",
     "DitingExtractor",
+    "HtmlSiftMarkdownExtractor",
+    "HtmlSiftHtmlExtractor",
 ]
