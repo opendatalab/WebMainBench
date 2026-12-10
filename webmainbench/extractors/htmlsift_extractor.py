@@ -12,7 +12,7 @@ from .factory import extractor
 class HtmlSiftExtractor(BaseExtractor):
     """Shared htmlsift setup (mini int8 ONNX model on CPU by default)."""
 
-    version = "0.4.0"
+    version = "0.4.1"
 
     def _setup(self) -> None:
         try:
