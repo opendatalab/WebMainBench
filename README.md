@@ -101,6 +101,7 @@ Results from the [Dripper paper](https://arxiv.org/abs/2511.23119) (Table 2):
 | Gemini-2.5-Pro* | Html+MD | 0.8979 | 0.9345 | 0.8978 | 0.8610 |
 | **Dripper_fallback** | Html+MD | **0.8925** | 0.9325 | 0.8958 | 0.8477 |
 | **Dripper** (0.6B) | Html+MD | **0.8779** | 0.9205 | 0.8804 | 0.8313 |
+| htmlsift mini† | Html+MD | 0.8463 | 0.8904 | 0.8467 | 0.8010 |
 | magic-html | Html+MD | 0.7138 | 0.7857 | 0.7121 | 0.6434 |
 | Readability | Html+MD | 0.6543 | 0.7415 | 0.6550 | 0.5652 |
 | Trafilatura | Html+MD | 0.6402 | 0.7309 | 0.6417 | 0.5466 |
@@ -108,11 +109,14 @@ Results from the [Dripper paper](https://arxiv.org/abs/2511.23119) (Table 2):
 
 \* Frontier models used as drop-in replacements within the Dripper pipeline.
 
+† Not from the paper: htmlsift 0.4.1 `mini` on CPU via the `htmlsift-html` extractor, zero-shot.
+
 ### Fine-Grained Metrics on 545-Sample Subset
 
 | Extractor | Version | overall | text\_edit | code\_edit | formula\_edit | table\_edit | table\_TEDS |
 |---|---|---|---|---|---|---|---|
 | **mineru-html** | 4.1.1 | **0.8256** | 0.8621 | 0.9093 | 0.9399 | 0.6780 | 0.7388 |
+| htmlsift mini | 0.4.1 | 0.6322 | 0.7666 | 0.8168 | 0.6861 | 0.3293 | 0.5619 |
 | magic-html | 0.1.5 | 0.4996 | 0.7800 | 0.4150 | 0.6385 | 0.2638 | 0.4006 |
 | trafilatura (md) | 2.0.0 | 0.4013 | 0.7826 | 0.1801 | 0.6237 | 0.1202 | 0.2999 |
 | resiliparse | 0.14.5 | 0.2898 | 0.7435 | 0.0422 | 0.6631 | 0.0000 | 0.0000 |
