@@ -10,9 +10,9 @@ from .factory import extractor
 
 
 class HtmlSiftExtractor(BaseExtractor):
-    """Shared htmlsift setup (mini int8 ONNX model on CPU by default)."""
+    """Shared htmlsift setup (mini pure-NumPy model on CPU by default)."""
 
-    version = "0.4.1"
+    version = "0.5.0"
 
     def _setup(self) -> None:
         try:
