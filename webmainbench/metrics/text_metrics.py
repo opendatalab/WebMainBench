@@ -105,6 +105,9 @@ class BLEUMetric(BaseMetric):
             raise RuntimeError("NLTK is required for BLEU metric")
         
         self.max_n = self.config.get('max_n', 4)
+        if type(self.max_n) is not int or self.max_n < 1:
+            raise ValueError("max_n must be a positive integer")
+        self._weights = (1.0 / self.max_n,) * self.max_n
         self.smoothing_method = self.config.get('smoothing_method', 'method1')
     
     def _calculate_score(self, predicted: str, groundtruth: str, **kwargs) -> MetricResult:
@@ -137,6 +140,7 @@ class BLEUMetric(BaseMetric):
             score = self._sentence_bleu(
                 [groundtruth_tokens], 
                 predicted_tokens,
+                weights=self._weights,
                 smoothing_function=smoothing_func
             )
         
