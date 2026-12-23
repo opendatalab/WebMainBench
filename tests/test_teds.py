@@ -53,6 +53,31 @@ class TestTEDSBasic(unittest.TestCase):
         self.assertTrue(result.success)
         self.assertEqual(result.score, 1.0)
 
+    def test_markdown_keeps_empty_cells_in_their_columns(self):
+        header = "| A | B | C |\n| :--- | ---: | --- |\n"
+        markdown = header + "| one | | three |\n| | | |\n| | two | |"
+        html = (
+            "<table><tr><th>A</th><th>B</th><th>C</th></tr>"
+            "<tr><td>one</td><td></td><td>three</td></tr>"
+            "<tr><td></td><td></td><td></td></tr>"
+            "<tr><td></td><td>two</td><td></td></tr></table>"
+        )
+        for metric in (self.teds_metric, self.s_teds_metric):
+            with self.subTest(metric=metric.name):
+                result = metric.calculate(markdown, html, table_edit_result=self.valid_table_edit_result)
+                self.assertTrue(result.success)
+                self.assertEqual(result.score, 1.0)
+
+    def test_markdown_moving_a_blank_changes_the_score(self):
+        header = "A | B | C\n--- | --- | ---\n"
+        result = self.teds_metric.calculate(
+            header + "| one | | three |",
+            header + "| one | three | |",
+            table_edit_result=self.valid_table_edit_result,
+        )
+        self.assertTrue(result.success)
+        self.assertLess(result.score, 1.0)
+
     def test_teds_different_tables(self):
         """Test completely different tables"""
         pred = "<table><tr><td>1</td></tr></table>"
