@@ -273,6 +273,9 @@ class MetricCalculator:
         
         for metric_name, result in aggregated_results.items():
             summary["metric_scores"][metric_name] = result.score
+            # calculate_all already combines the individual metrics into overall.
+            if metric_name == "overall":
+                continue
             
             if result.success:
                 summary["successful_metrics"] += 1
