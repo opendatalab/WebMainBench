@@ -197,12 +197,17 @@ class TEDSMetric(BaseMetric):
         if not table_lines:
             return ""
         html_parts = ["<table>"]
-        data_lines = [line for line in table_lines if not re.match(r'^[\s\|\-:]+$', line)]
-        for i, line in enumerate(data_lines):
-            cells = [cell.strip() for cell in line.split('|') if cell.strip()]
-            if cells:
-                tag = "th" if i == 0 else "td"
-                html_parts.append(f"<tr>{''.join(f'<{tag}>{cell}</{tag}>' for cell in cells)}</tr>")
+        for i, line in enumerate(table_lines):
+            # Only the optional outer pipes are structural. Empty cells still occupy a column.
+            if line.startswith('|'):
+                line = line[1:]
+            if line.endswith('|'):
+                line = line[:-1]
+            cells = [cell.strip() for cell in line.split('|')]
+            if i == 1 and all(re.fullmatch(r':?-+:?', cell) for cell in cells):
+                continue
+            tag = "th" if i == 0 else "td"
+            html_parts.append(f"<tr>{''.join(f'<{tag}>{cell}</{tag}>' for cell in cells)}</tr>")
         html_parts.append("</table>")
         return ''.join(html_parts)
 
