@@ -18,8 +18,9 @@ class TableSplitter(BaseContentSplitter):
         """Basic table extraction method."""
         table_parts = []
 
-        # Remove code block content
-        text_without_code = self._remove_code_blocks(text)
+        # Skip fenced examples in both formats. Keep inline code inside Markdown cells.
+        text_without_blocks = re.sub(r'```.*?```', '', text, flags=re.DOTALL)
+        text_without_code = re.sub(r'`[^`]*`', '', text_without_blocks)
 
         # Extract HTML tables (from cleaned text)
         soup = BeautifulSoup(text_without_code, "html.parser")
@@ -29,7 +30,7 @@ class TableSplitter(BaseContentSplitter):
                 table_parts.append(str(table))
 
         # Extract Markdown tables
-        lines = text.split('\n')
+        lines = text_without_blocks.split('\n')
         table_lines = []
         in_markdown_table = False
 
@@ -69,14 +70,6 @@ class TableSplitter(BaseContentSplitter):
             save_table()
 
         return table_parts
-
-    def _remove_code_blocks(self, text: str) -> str:
-        """Remove Markdown code blocks."""
-        # Remove multi-line fenced code blocks ```
-        text_without_blocks = re.sub(r'```.*?```', '', text, flags=re.DOTALL)
-        # Remove inline code blocks `
-        text_without_code = re.sub(r'`[^`]*`', '', text_without_blocks)
-        return text_without_code
 
     def _llm_enhance(self, basic_results: List[str]) -> List[str]:
         """Table extraction does not use LLM enhancement."""
