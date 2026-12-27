@@ -79,6 +79,25 @@ And this one is a formula: $a + b = c$
         # Verify escape character is retained in text
         self.assertIn('\\$100', result['text'])
 
+    def test_mixed_delimiters_keep_source_order_and_repeated_formulas(self):
+        text = r'First $a$ then \[b\], \(c\) and $$d$$, finally $a$.'
+        result = self.metric._extract_from_markdown(text)
+        self.assertEqual(result['formula'].splitlines(), ['a', 'b', 'c', 'd', 'a'])
+
+    def test_display_formulas_do_not_turn_intervening_prose_into_math(self):
+        text = r'$$x$$ plain text and `$code$` $$y$$'
+        result = self.metric._extract_from_markdown(text)
+        self.assertEqual(result['formula'].splitlines(), ['x', 'y'])
+
+    def test_price_before_display_math_does_not_consume_its_delimiters(self):
+        text = r'Price $5, then $$x = 2$$ and $y = \$3$.'
+        result = self.metric._extract_from_markdown(text)
+        self.assertEqual(result['formula'].splitlines(), ['x = 2', r'y = \$3'])
+
+    def test_adjacent_inline_formulas_keep_both_values(self):
+        result = self.metric._extract_from_markdown(r'$a$$b$ and \(c\)')
+        self.assertEqual(result['formula'].splitlines(), ['a', 'b', 'c'])
+
     def test_multiple_formulas(self):
         """Test multiple formula extraction"""
         text = """Formula 1: $a = b + c$

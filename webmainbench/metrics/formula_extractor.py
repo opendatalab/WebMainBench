@@ -67,21 +67,21 @@ class FormulaSplitter(BaseContentSplitter):
         # Remove inline code blocks
         text_without_code = re.sub(r'`[^`]*`', '', text_without_blocks)
 
-        latex_patterns = [
-            r'(?<!\\)\$\$(.*?)(?<!\\)\$\$',  # display math $$...$$
-            r'(?<!\\)\\\[(.*?)(?<!\\)\\\]',  # display math \[...\]
-            r'(?<!\\)\$(.*?)(?<!\\)\$',  # inline math $...$
-            r'(?<!\\)\\\((.*?)(?<!\\)\\\)',  # inline math \(...\)
+        # Match the two-character delimiters first so a stray dollar (e.g.
+        # a price) cannot consume a display delimiter or another formula.
+        paired = [
+            r'(?<!\\)\$\$(.*?)(?<!\\)\$\$',
+            r'(?<!\\)\\\[(.*?)(?<!\\)\\\]',
+            r'(?<!\\)\\\((.*?)(?<!\\)\\\)',
         ]
-
-        for pattern in latex_patterns:
-            for match in re.finditer(pattern, text_without_code, re.DOTALL):
-                formula_content = match.group(1)
-                if formula_content.strip():
-                    regex_formulas.append(formula_content.strip())
-
-
-        return regex_formulas
+        inline = re.compile(r'(?<!\\)\$(.*?)(?<!\\)\$', re.DOTALL)
+        start = 0
+        for match in re.finditer('|'.join(paired), text_without_code, re.DOTALL):
+            regex_formulas.extend(inline.findall(text_without_code, start, match.start()))
+            regex_formulas.append(match.group(match.lastindex))
+            start = match.end()
+        regex_formulas.extend(inline.findall(text_without_code, start))
+        return [formula.strip() for formula in regex_formulas if formula.strip()]
 
     def _llm_enhance(self, basic_results: List[str]) -> List[str]:
         """Use LLM to enhance formula extraction results"""
