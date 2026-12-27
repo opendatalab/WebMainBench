@@ -113,6 +113,12 @@ class BaseMetric(ABC):
         Returns:
             List of MetricResult instances
         """
+        if len(predicted_list) != len(groundtruth_list):
+            raise ValueError(
+                "predicted_list and groundtruth_list must have the same length "
+                f"(got {len(predicted_list)} and {len(groundtruth_list)})"
+            )
+
         results = []
         for pred, gt in zip(predicted_list, groundtruth_list):
             result = self.calculate(pred, gt, **kwargs)
