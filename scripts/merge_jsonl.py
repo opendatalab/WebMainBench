@@ -49,6 +49,9 @@ def load_jsonl_with_dedup(jsonl_files):
                     
                     try:
                         data = json.loads(line)
+                        if not isinstance(data, dict) or isinstance(data.get('track_id'), (list, dict)):
+                            print(f"  ⚠️ Line {line_num} has an invalid record or track_id, skipping")
+                            continue
                         track_id = data.get('track_id')
                         
                         if not track_id:
