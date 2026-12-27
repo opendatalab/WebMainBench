@@ -17,22 +17,18 @@ class CodeSplitter(BaseContentSplitter):
         """Extract code blocks using regular expressions."""
         code_parts = []
 
-        # Handle fenced code blocks wrapped in triple backticks
-        backtick_pattern = r'(```[\s\S]*?```)'
-        for match in re.finditer(backtick_pattern, text):
-            code_segment = match.group(0)
-            if code_segment.startswith('```'):
-                lines = code_segment.split('\n')
-                content_lines = lines[1:-1]
-                code_content = '\n'.join(content_lines)
+        # Match in document order and consume each fenced block as a unit.
+        fenced = r'(?P<fenced>```[\s\S]*?```)'
+        # A list item's indented fence starts after the blank line matched here.
+        indented = r'(?:\n\s*\n)(?P<indented>(?:(?![ \t]*```)(?: {4,}|\t+)[^\n]*(?:\n|$)){2,})(?=\n\s*\n|$)'
+        for match in re.finditer(f'{fenced}|{indented}', text, re.MULTILINE):
+            if match.group('fenced'):
+                code_content = '\n'.join(match.group('fenced').split('\n')[1:-1])
                 if code_content:
                     code_parts.append(code_content)
+                continue
 
-        # Handle indented code blocks
-        indent_pattern = r'(?:\n\s*\n)((?:(?: {4,}|\t+)[^\n]*(?:\n|$)){2,})(?=\n\s*\n|$)'
-
-        for match in re.finditer(indent_pattern, text, re.MULTILINE):
-            code_segment = match.group(1)
+            code_segment = match.group('indented')
 
             # Validate: ensure all lines are indented
             lines = code_segment.split('\n')
