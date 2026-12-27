@@ -46,6 +46,16 @@ class TestCodeExtraction(unittest.TestCase):
     #     self.assertEqual(result['code'], 'inline code')
     #     self.assertEqual(result['text'], text)
 
+    def test_code_blocks_keep_document_order(self):
+        text = "First:\n\n    a = 1\n    b = 2\n\nThen:\n\n```python\nprint(a + b)\n```"
+        result = BaseMetric._extract_from_markdown(text)
+        self.assertEqual(result['code'], "a = 1\nb = 2\nprint(a + b)")
+
+    def test_indented_body_inside_a_fence_is_extracted_once(self):
+        code = "def f():\n\n    x = 1\n    return x\n\nprint(f())"
+        result = BaseMetric._extract_from_markdown(f"```python\n{code}\n```")
+        self.assertEqual(result['code'], code)
+
     def test_code_block(self):
         """Test code block"""
         text = """
