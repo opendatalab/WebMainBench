@@ -19,7 +19,8 @@ class CodeSplitter(BaseContentSplitter):
 
         # Match in document order and consume each fenced block as a unit.
         fenced = r'(?P<fenced>```[\s\S]*?```)'
-        indented = r'(?:\n\s*\n)(?P<indented>(?:(?: {4,}|\t+)[^\n]*(?:\n|$)){2,})(?=\n\s*\n|$)'
+        # A list item's indented fence starts after the blank line matched here.
+        indented = r'(?:\n\s*\n)(?P<indented>(?:(?![ \t]*```)(?: {4,}|\t+)[^\n]*(?:\n|$)){2,})(?=\n\s*\n|$)'
         for match in re.finditer(f'{fenced}|{indented}', text, re.MULTILINE):
             if match.group('fenced'):
                 code_content = '\n'.join(match.group('fenced').split('\n')[1:-1])

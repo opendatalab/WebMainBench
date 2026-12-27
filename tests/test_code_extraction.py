@@ -56,6 +56,15 @@ class TestCodeExtraction(unittest.TestCase):
         result = BaseMetric._extract_from_markdown(f"```python\n{code}\n```")
         self.assertEqual(result['code'], code)
 
+    def test_fences_inside_list_items_keep_their_contents(self):
+        for indent in ("    ", "        ", "\t"):
+            for body in ("echo $100", "a = 1\n\nb = 2", "print(42)"):
+                with self.subTest(indent=indent, body=body):
+                    code = "\n".join(indent + line if line else "" for line in body.split("\n"))
+                    text = f"1. Step\n\n{indent}```\n{code}\n{indent}```\n\n2. Next"
+                    result = BaseMetric._extract_from_markdown(text)
+                    self.assertEqual(result['code'], code)
+
     def test_code_block(self):
         """Test code block"""
         text = """
