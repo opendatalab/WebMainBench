@@ -159,6 +159,17 @@ Not this either: | Data |"""
 | Data1 | Data2 | Data3 |"""
         self.assertIn(expected_table, result['table'])
 
+    def test_pipe_in_preceding_prose_does_not_hide_table(self):
+        table = "| City | Count |\n| --- | :---: |\n| Kyoto | 3 |"
+        result = self.metric._extract_from_markdown("Use A | B for this column.\n" + table)
+        self.assertEqual(result["table"], table)
+
+    def test_empty_delimiter_cells_do_not_create_tables(self):
+        for line in ("| | |", "||", "| --- | |", "| | --- |"):
+            with self.subTest(line=line):
+                text = f"| A | B |\n{line}\n| X | Y |"
+                self.assertEqual(self.metric._extract_from_markdown(text)["table"], "")
+
     def test_table_at_document_end(self):
         """Test table at document end"""
         text = """Start content

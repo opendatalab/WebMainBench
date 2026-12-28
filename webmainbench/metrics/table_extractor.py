@@ -42,18 +42,21 @@ class TableSplitter(BaseContentSplitter):
 
         def is_md_separator_line(line):
             """Check if a line is a Markdown separator row."""
-            parts = [p.strip() for p in line.split("|")]
-            for p in parts:
-                if p and not re.match(r"^:?\-{3,}:?$", p):
-                    return False
-            return True
+            parts = line.strip().split("|")
+            if not parts[0]:
+                parts = parts[1:]
+            if parts and not parts[-1]:
+                parts = parts[:-1]
+            return bool(parts) and all(re.fullmatch(r":?-{3,}:?", part.strip()) for part in parts)
 
         def save_table():
             """Save the current table and clear the buffer."""
-            nonlocal table_lines
-            if len(table_lines) >= 2 and is_md_separator_line(table_lines[1]):
-                md_table = '\n'.join(table_lines)
-                table_parts.append(md_table)
+            # A preceding line of prose can also contain a pipe. The header
+            # is the row immediately before the first valid delimiter row.
+            for index in range(1, len(table_lines)):
+                if is_md_separator_line(table_lines[index]):
+                    table_parts.append('\n'.join(table_lines[index - 1:]))
+                    break
 
         for line in lines:
             if is_md_table_line(line):
