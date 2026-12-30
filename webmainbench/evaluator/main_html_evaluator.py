@@ -2,7 +2,7 @@
 Main evaluator for WebMainBench.
 """
 
-from typing import Dict, Any, List, Optional, Union
+from typing import Dict, Any, Iterable, List, Optional, Union
 from datetime import datetime
 
 from ..data import BenchmarkDataset, DataSample
@@ -185,7 +185,7 @@ class MainHTMLEvaluator(Evaluator):
         
         return sample_result
     
-    def _aggregate_metrics(self, sample_results: List[Dict[str, Any]]) -> Dict[str, float]:
+    def _aggregate_metrics(self, sample_results: Iterable[Dict[str, Any]]) -> Dict[str, float]:
         """Aggregate metrics across all samples, computing global averages (each metric aggregated independently)."""
         if not sample_results:
             return {}

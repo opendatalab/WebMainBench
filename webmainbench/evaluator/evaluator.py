@@ -2,8 +2,11 @@
 Main evaluator for WebMainBench.
 """
 
+from collections import Counter
+from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Dict, Any, List, Optional, Union, Iterator
+from tempfile import TemporaryDirectory
+from typing import Dict, Any, Iterable, List, Optional, Union, Iterator
 import time, sys
 import itertools
 from datetime import datetime
@@ -12,6 +15,23 @@ from pathlib import Path
 from ..data import BenchmarkDataset, DataSample, DataLoader, DataSaver
 from ..extractors import BaseExtractor, ExtractorFactory
 from ..metrics import MetricCalculator, MetricResult
+
+
+@contextmanager
+def _batch_output(source, output):
+    """Publish a complete JSONL run only after all batches have succeeded."""
+    if output is None:
+        yield None
+        return
+    target = Path(output)
+    if target.exists() and target.samefile(source):
+        raise ValueError("output_file must differ from the input dataset")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=target.parent) as directory:
+        staged = Path(directory) / "results.jsonl"
+        with DataSaver.create_streaming_writer(staged) as writer:
+            yield writer
+        staged.replace(target)
 
 
 @dataclass
@@ -293,7 +313,10 @@ class Evaluator:
             extractor_config: Extractor configuration
             max_samples: Maximum sample count limit
             categories: Specific category filter
-            output_file: Optional result output file (for large datasets)
+            output_file: Optional JSONL file replaced on success. It receives one
+                row per processed sample, including failed extractions. Runs
+                over 1,000 samples with this option return an empty sample_results
+                list; read the complete rows from the file instead.
 
         Returns:
             EvaluationResult instance
@@ -304,67 +327,66 @@ class Evaluator:
         
         jsonl_file_path = Path(jsonl_file_path)
         
-        # Statistics
-        total_samples = 0
         processed_samples = 0
-        all_sample_results = []
-        all_extraction_errors = []
-        
-        print(f"🔄 Starting batched evaluation")
-        print(f"   Dataset: {jsonl_file_path}")
-        print(f"   Batch size: {batch_size}")
-        print(f"   Max samples: {max_samples if max_samples is not None else 'unlimited'}")
-        
+        sample_results = []
+        error_types = Counter()
+        error_examples = []
+        print(f"Starting batched evaluation of {jsonl_file_path} (batch size: {batch_size})")
         start_time = time.time()
-        
-        # Use DataLoader's streaming batch method
-        for batch_samples in DataLoader.stream_jsonl_batched(
-            file_path=jsonl_file_path,
-            batch_size=batch_size,
-            categories=categories,
-            max_samples=max_samples
-        ):
-            # Process current batch
-            batch_results, batch_errors = self._process_batch(batch_samples, extractor)
-            all_sample_results.extend(batch_results)
-            all_extraction_errors.extend(batch_errors)
-            
-            processed_samples += len(batch_samples)
-            total_samples += len(batch_samples)
-            
-            print(f"   Processed: {processed_samples} samples")
-            
-            # If output file is provided, write immediately to avoid memory accumulation
-            if output_file and len(all_sample_results) > 1000:
-                DataSaver.append_intermediate_results(all_sample_results, output_file)
-                all_sample_results = []  # Clear saved results
-        
-        end_time = time.time()
-        print(f"✅ Batched evaluation finished")
-        print(f"   Elapsed: {end_time - start_time:.2f}s")
-        print(f"   Samples processed: {processed_samples}")
-        
-        # Aggregate results
-        overall_metrics = self._aggregate_metrics(all_sample_results)
-        # Skip category metrics in batch mode (to save memory, sample lists are not retained)
-        category_metrics = None
-        error_analysis = self._analyze_errors(all_extraction_errors, all_sample_results)
-        
-        evaluation_result = EvaluationResult(
-            dataset_name=jsonl_file_path.stem,
-            extractor_name=extractor.name,
-            timestamp=datetime.now().isoformat(),
-            total_samples=processed_samples,
-            overall_metrics=overall_metrics,
-            sample_results=all_sample_results,
-            category_metrics=category_metrics,
-            error_analysis=error_analysis,
-            extractor_config=extractor.get_config(),
-            metric_config=self.metric_config,
-        )
-        
-        return evaluation_result
-    
+
+        def results(writer) -> Iterator[Dict[str, Any]]:
+            nonlocal processed_samples
+            for batch in DataLoader.stream_jsonl_batched(
+                file_path=jsonl_file_path, batch_size=batch_size,
+                categories=categories, max_samples=max_samples,
+            ):
+                rows, errors = self._process_batch(batch, extractor)
+                processed_samples += len(batch)
+                if errors:
+                    analysis = self._analyze_errors(errors, rows)
+                    error_types.update(analysis["common_errors"])
+                    error_examples.extend(errors[:10 - len(error_examples)])
+
+                # Preserve small reports in memory. Never expose just the tail
+                # of a larger run as though it were the full sample list.
+                if writer is None or processed_samples <= 1000:
+                    sample_results.extend(rows)
+                else:
+                    sample_results.clear()
+                for row in rows:
+                    if writer is not None:
+                        writer.write_result(row)
+                    yield row
+                print(f"   Processed: {processed_samples} samples")
+
+        with _batch_output(jsonl_file_path, output_file) as writer:
+            # Reduce in dataset order using the evaluator's own metric rules.
+            # Averages of batch averages would weight sparse metrics incorrectly.
+            overall_metrics = self._aggregate_metrics(results(writer))
+            failures = sum(error_types.values())
+            successful = processed_samples - failures
+            error_analysis = {
+                "total_samples": processed_samples,
+                "failed_count": failures,
+                "success_rate": successful / processed_samples if processed_samples else 0.0,
+                "common_errors": dict(error_types),
+                "sample_errors": error_examples,
+            }
+            result = EvaluationResult(
+                dataset_name=jsonl_file_path.stem,
+                extractor_name=extractor.name,
+                timestamp=datetime.now().isoformat(),
+                total_samples=processed_samples,
+                overall_metrics=overall_metrics if processed_samples else {},
+                sample_results=sample_results,
+                error_analysis=error_analysis,
+                extractor_config=extractor.get_config(),
+                metric_config=self.metric_config,
+            )
+
+        print(f"Batched evaluation finished: {processed_samples} samples in {time.time() - start_time:.2f}s")
+        return result
+
     def _process_batch(self, batch_samples: List[DataSample], extractor: BaseExtractor) -> tuple[List[Dict[str, Any]], List[Dict[str, str]]]:
         """Process a batch of samples."""
         batch_results = []
@@ -379,12 +401,18 @@ class Evaluator:
                 if not sample_result.get('extraction_success', False):
                     batch_errors.append({
                         'sample_id': sample.id,
-                        'error': sample_result.get('extraction_error', 'Unknown error'),
+                        'error': sample_result.get('extraction_error') or 'Unknown error',
                         'url': sample.url,
                     })
                     
             except Exception as e:
                 print(f"⚠️  Sample {sample.id} evaluation failed: {e}")
+                batch_results.append({
+                    'sample_id': sample.id,
+                    'extraction_success': False,
+                    'extraction_error': str(e),
+                    'metrics': {},
+                })
                 batch_errors.append({
                     'sample_id': sample.id,
                     'error': str(e),
@@ -451,7 +479,7 @@ class Evaluator:
         
         return sample_result
     
-    def _aggregate_metrics(self, sample_results: List[Dict[str, Any]]) -> Dict[str, float]:
+    def _aggregate_metrics(self, sample_results: Iterable[Dict[str, Any]]) -> Dict[str, float]:
         """Aggregate metrics across all samples."""
         # # Collect metric results by metric name
         # metric_groups = {}
