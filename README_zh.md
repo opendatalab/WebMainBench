@@ -335,6 +335,16 @@ evaluator.metric_calculator.add_metric("custom", CustomMetric("custom"))
 | `evaluation_results.json` | 完整评测详情及元数据 |
 | `dataset_with_results.jsonl` | 原始样本 + 所有抽取器输出 |
 
+### 在相同页面上比较两个抽取器
+
+如果一个抽取器在难度最高的页面上失败，它的平均分反而可能更高。可使用同一次多抽取器评测保存的 JSON，按指定的页面级指标比较。
+
+```bash
+python scripts/compare_page_scores.py results/evaluation_results.json trafilatura trafilatura_txt --metric text_edit --limit 5
+```
+
+脚本根据 `sample_id` 配对双方都成功评分的页面，计算各自的均值和平均分差（后者减前者），并列出分差绝对值最大的页面。`--limit` 只影响展示条数。可通过 `baseline_only_scored` 和 `candidate_only_scored` 查看仅一方有分数的页面数量。评分成功且分数为零的页面也会参与统计。排行榜分开汇总各抽取器的结果，因此均值可能与配对结果有差异。
+
 ## 项目结构
 
 ```
