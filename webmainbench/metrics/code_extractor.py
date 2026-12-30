@@ -3,6 +3,7 @@ import re
 from typing import List, Dict, Any
 
 from .base_content_splitter import BaseContentSplitter, _metrics_debug
+from .fenced_code import fenced_sections
 
 
 class CodeSplitter(BaseContentSplitter):
@@ -14,20 +15,21 @@ class CodeSplitter(BaseContentSplitter):
         return '\n'.join(code_blocks)
 
     def extract_basic(self, text: str) -> List[str]:
-        """Extract code blocks using regular expressions."""
+        """Keep fenced examples intact and check only the gaps for indented code."""
         code_parts = []
+        for is_code, content in fenced_sections(text):
+            if is_code:
+                if content:
+                    code_parts.append(content)
+            else:
+                code_parts.extend(self._indented_blocks(content))
+        return code_parts
 
-        # Match in document order and consume each fenced block as a unit.
-        fenced = r'(?P<fenced>```[\s\S]*?```)'
-        # A list item's indented fence starts after the blank line matched here.
-        indented = r'(?:\n\s*\n)(?P<indented>(?:(?![ \t]*```)(?: {4,}|\t+)[^\n]*(?:\n|$)){2,})(?=\n\s*\n|$)'
-        for match in re.finditer(f'{fenced}|{indented}', text, re.MULTILINE):
-            if match.group('fenced'):
-                code_content = '\n'.join(match.group('fenced').split('\n')[1:-1])
-                if code_content:
-                    code_parts.append(code_content)
-                continue
-
+    @staticmethod
+    def _indented_blocks(text: str) -> List[str]:
+        code_parts = []
+        indented = r'(?:\n\s*\n)(?P<indented>(?:(?: {4,}|\t+)[^\n]*(?:\n|$)){2,})(?=\n\s*\n|$)'
+        for match in re.finditer(indented, text, re.MULTILINE):
             code_segment = match.group('indented')
 
             # Validate: ensure all lines are indented

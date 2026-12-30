@@ -65,6 +65,33 @@ class TestCodeExtraction(unittest.TestCase):
                     result = BaseMetric._extract_from_markdown(text)
                     self.assertEqual(result['code'], code)
 
+    def test_fenced_examples_stay_out_of_formula_and_table_scores(self):
+        table = "| A | B |\n| --- | --- |\n| 1 | 2 |"
+        example = f"$sample$\n{table}\n<table><tr><td>example</td></tr></table>"
+        for opening, closing in (("~~~markdown", "~~~~"), ("````md", "````")):
+            with self.subTest(opening=opening):
+                body = f"```\n{example}\n```\n~~\n$still_example$"
+                actual = table.replace("1 | 2", "3 | 4")
+                text = f"{opening}\n{body}\n{closing}  \n$actual$\n{actual}"
+                result = BaseMetric._extract_from_markdown(text)
+                self.assertEqual(result["code"], body)
+                self.assertEqual(result["formula"], "actual")
+                self.assertEqual(result["table"], actual)
+                self.assertEqual(result["text"], text)
+
+    def test_fence_markers_inside_code_do_not_end_the_block(self):
+        body = 'print("```")\n``` trailing text\nprint("$sample$")'
+        text = f"\n\n    first\n    second\n\n```python\n{body}\n```\n\n~~~\nlast\n~~~"
+        result = BaseMetric._extract_from_markdown(text)
+        self.assertEqual(result["code"], f"first\nsecond\n{body}\nlast")
+        self.assertEqual(result["formula"], "")
+
+    def test_list_fence_and_unclosed_fence(self):
+        text = "- ```py\r\n  x = 1\r\n  ```\r\n$actual$\r\n~~~\r\n$example$"
+        result = BaseMetric._extract_from_markdown(text)
+        self.assertEqual(result["code"], "  x = 1\n$example$")
+        self.assertEqual(result["formula"], "actual")
+
     def test_code_block(self):
         """Test code block"""
         text = """
