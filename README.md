@@ -335,6 +335,24 @@ After evaluation, the following files are generated in `results/`:
 | `evaluation_results.json` | Full evaluation details with metadata |
 | `dataset_with_results.jsonl` | Original samples enriched with extraction outputs |
 
+### Compare two extractors on the same pages
+
+An extractor can have a higher mean because it failed on the hardest pages.
+To inspect this, use the multi-extractor JSON from the same run and choose a
+page-level metric.
+
+```bash
+python scripts/compare_page_scores.py results/evaluation_results.json trafilatura trafilatura_txt --metric text_edit --limit 5
+```
+
+The script pairs successful scores by `sample_id`. It reports the mean for each
+extractor on that shared set, the mean difference (candidate minus baseline)
+and the largest page-level changes by absolute difference. `--limit` affects
+only the displayed examples. Check `baseline_only_scored` and
+`candidate_only_scored` for coverage gaps. A page with a successful zero score
+still counts. The report describes the selected metric on paired pages and
+can differ from the leaderboard, which aggregates each extractor separately.
+
 ## Project Structure
 
 ```
