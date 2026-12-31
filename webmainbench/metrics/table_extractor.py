@@ -4,6 +4,7 @@ from bs4 import BeautifulSoup
 from typing import List, Dict, Any
 
 from .base_content_splitter import BaseContentSplitter, _metrics_debug
+from .fenced_code import without_fenced_code
 
 
 class TableSplitter(BaseContentSplitter):
@@ -19,7 +20,7 @@ class TableSplitter(BaseContentSplitter):
         table_parts = []
 
         # Skip fenced examples in both formats. Keep inline code inside Markdown cells.
-        text_without_blocks = re.sub(r'```.*?```', '', text, flags=re.DOTALL)
+        text_without_blocks = without_fenced_code(text)
         text_without_code = re.sub(r'`[^`]*`', '', text_without_blocks)
 
         # Extract HTML tables (from cleaned text)

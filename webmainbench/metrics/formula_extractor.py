@@ -1,6 +1,7 @@
 import re
 from typing import List
 from .base_content_splitter import BaseContentSplitter, _metrics_debug
+from .fenced_code import without_fenced_code
 
 
 class FormulaSplitter(BaseContentSplitter):
@@ -63,7 +64,7 @@ class FormulaSplitter(BaseContentSplitter):
 
         # Exclude Markdown code blocks (```code``` and `code`)
         # First remove multi-line code blocks
-        text_without_blocks = re.sub(r'```.*?```', '', text, flags=re.DOTALL)
+        text_without_blocks = without_fenced_code(text)
         # Remove inline code blocks
         text_without_code = re.sub(r'`[^`]*`', '', text_without_blocks)
 
